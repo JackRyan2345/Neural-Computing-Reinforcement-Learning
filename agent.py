@@ -26,16 +26,45 @@ class DQNAgent:
             p.requires_grad_(False)
 
         self.optimizer = torch.optim.Adam(self.qnetwork_local.parameters(), lr=C.LR) # updates the online networks weights
-        self.loss = nn.SmoothL1Loss() # Huber loss, squared error for small, linear for large
+        self.loss_fn = nn.SmoothL1Loss() # Huber loss, squared error for small, linear for large
 
     def act(self, state, eps = 0.0):
+        # exploration, random action
         if random.random() < eps:
             return random.randrange(self.n_actions)
+        # exploitation, pick action with highest estimated Q-Value
         state = torch.as_tensor(state, dtype=torch.float32).unsqueeze(0)
         with torch.no_grad():
             action_values = self.qnetwork_local(state)
         return int(action_values.argmax(dim=1).item())
+    
+    def learn(self, experiences):
+        states, actions, rewards, next_states, terminated = experiences
 
+        q_expected = self.qnetwork_local(states).gather(1, actions.long().unsqueeze(1)).squeeze(1)
+
+        with torch.no_grad():
+            if self.double:
+                next_actions = self.qnetwork_local(next_states).argmax(dim=1, keepdim=True)
+                next_q = self.qnetwork_target(next_states).gather(1, next_actions).squeeze(1)
+            else:
+                next_q = self.qnetwork_target(next_states).max(dim=1).values
+            q_targets = rewards + self.gamma * (1.0 - terminated) * next_q
+
+        loss = self.loss_fn(q_expected, q_targets)
+        self.optimizer.zero_grad()
+        loss.backward()
+        nn.utils.clip_grad_norm_(self.qnetwork_local.parameters(), self.grad_clip)
+        self.optimizer.step()
+
+        self.soft_update(self.qnetwork_local, self.qnetwork_target, self.tau)
+
+        return {"loss": loss.item(), "mean_q": q_expected.mean().item()}
+
+    def soft_update(self, local_model, target_model, tau):
+        with torch.no_grad():
+            for target_param, local_param in zip(target_model.parameters(), local_model.parameters()):
+                target_param.mul_(1.0 - tau).add_(tau * local_param)
 
 if __name__ == "__main__":
     agent = DQNAgent(6, 3)
