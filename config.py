@@ -24,6 +24,7 @@ C = SimpleNamespace(
     EPS_START = 1.0,            # Initial value of epsilon for the epsilon-greedy policy, fully random at start
     EPS_END = 0.1,              # Final value of epsilon for the epsilon-greedy policy, 10% random at end
     EPS_DECAY_STEPS = 12000,    # Number of steps over which to linearly decay epsilon from EPS_START to EPS_END
+    MODELS_DIR = "models",      # Where to save trained models
 
     #Oisin
 )

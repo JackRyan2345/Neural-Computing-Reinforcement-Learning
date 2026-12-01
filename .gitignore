@@ -221,4 +221,6 @@ __marimo__/
 
 # Project outputs
 video/
+videos/
 logs/
+models/
