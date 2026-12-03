@@ -7,11 +7,11 @@ def plot_learning_curve(csv_file, output_file):
 
     # Read the CSV file
     with open(csv_file, 'r', newline='', encoding='utf-8') as f:
-        reader = csv.reader(f)
-        next(reader)  # Skip header
+        reader = csv.DictReader(f)
+        next(reader)
         for row in reader:
-            episodes.append(int(row[0]))
-            rewards.append(float(row[1]))
+            episodes.append(int(row['episode']))
+            rewards.append(float(row['return']))
 
     # Plotting
     plt.figure(figsize=(10, 5))
